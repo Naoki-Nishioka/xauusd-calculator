@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<title>XAUUSD ロット計算機</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#151f30;--line:#29364a;--muted:#9aa9bd;--text:#f4f7fb;--accent:#6ee7b7;--blue:#93c5fd}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(160deg,#111d30 0%,var(--bg) 55%);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom)}
+main{max-width:520px;margin:0 auto;padding:24px 0 32px}
+header{margin:8px 2px 22px}
+.eyebrow{color:var(--accent);font-size:12px;font-weight:700;letter-spacing:.12em}
+h1{font-size:25px;margin:7px 0 5px}
+.sub{color:var(--muted);font-size:13px;line-height:1.6}
+.card{background:rgba(21,31,48,.96);border:1px solid var(--line);border-radius:20px;padding:18px;margin:14px 0;box-shadow:0 12px 30px #0002}
+label{display:block;color:#c6d2e2;font-size:13px;margin:0 0 8px}
+.field{margin:0 0 17px}
+input{width:100%;background:#0d1726;border:1px solid #34445d;border-radius:12px;padding:14px 13px;color:var(--text);font-size:19px;font-weight:650;outline:none}
+input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #93c5fd22}
+.unit{color:var(--muted);font-size:11px;margin-top:6px}
+.result{background:linear-gradient(135deg,#12372f,#142b35);border:1px solid #28624f;border-radius:17px;padding:17px;margin-top:5px}
+.result-label{font-size:12px;color:#b5d8ca}
+.lot{font-size:46px;line-height:1.2;font-weight:800;letter-spacing:-.04em;color:#8cf0c2;margin:5px 0 12px;font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#071a19aa;border-radius:11px;padding:11px}
+.stat span{display:block;color:#a9c8bd;font-size:11px;margin-bottom:5px}
+.stat strong{font-size:16px;font-variant-numeric:tabular-nums}
+.actions{display:flex;gap:9px;margin-top:14px}
+button{border:0;border-radius:12px;padding:13px 12px;font-size:14px;font-weight:700;cursor:pointer}
+.primary{background:var(--accent);color:#06251b;flex:1}
+.secondary{background:#26364b;color:#e6edf6}
+.presets{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+.presets button{background:#26364b;color:#dce8f6;padding:9px 12px}
+.note{font-size:11px;color:var(--muted);line-height:1.65;margin:12px 2px}
+details summary{cursor:pointer;color:#c9d7e8;font-size:13px;font-weight:650}
+details .inside{padding-top:16px}
+.warning{color:#f8d49a}
+footer{text-align:center;color:#718198;font-size:11px;padding:8px}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="eyebrow">QUICK LOT CALCULATOR</div>
+  <h1>XAUUSD ロット計算機</h1>
+  <div class="sub">損切り幅と許容損失から、ロット数をすばやく計算。</div>
+</header>
+
+<section class="card">
+  <div class="field">
+    <label for="sl">損切り幅（USD）</label>
+    <input id="sl" type="number" inputmode="decimal" min="0" step="0.01" value="10">
+    <div class="unit">例：エントリー価格 2,650.00 ／ SL 2,640.00 → 10ドル</div>
+  </div>
+  <div class="field">
+    <label for="risk">許容損失額（JPY）</label>
+    <input id="risk" type="number" inputmode="numeric" min="0" step="1000" value="100000">
+    <div class="presets">
+      <button type="button" data-risk="50000">5万円</button>
+      <button type="button" data-risk="75000">7.5万円</button>
+      <button type="button" data-risk="100000">10万円</button>
+      <button type="button" data-risk="150000">15万円</button>
+    </div>
+  </div>
+  <div class="result" aria-live="polite">
+    <div class="result-label">推奨ロット（設定したロット刻みに切り下げ）</div>
+    <div class="lot" id="lot">0.61 lot</div>
+    <div class="stats">
+      <div class="stat"><span>概算損失額</span><strong id="loss">¥99,125</strong></div>
+      <div class="stat"><span>許容損失の使用率</span><strong id="usage">99.1%</strong></div>
+    </div>
+  </div>
+  <div class="actions">
+    <button class="primary" id="copy" type="button">ロット数をコピー</button>
+    <button class="secondary" id="reset" type="button">初期値</button>
+  </div>
+</section>
+
+<section class="card">
+  <details>
+    <summary>詳細設定（口座・銘柄仕様に合わせて変更）</summary>
+    <div class="inside">
+      <div class="field">
+        <label for="fx">USD/JPY 為替レート</label>
+        <input id="fx" type="number" inputmode="decimal" min="0" step="0.01" value="162.50">
+      </div>
+      <div class="field">
+        <label for="contract">1ロットあたりの契約サイズ（オンス）</label>
+        <input id="contract" type="number" inputmode="decimal" min="0" step="1" value="100">
+      </div>
+      <div class="field">
+        <label for="step">ロット刻み</label>
+        <input id="step" type="number" inputmode="decimal" min="0" step="0.01" value="0.01">
+      </div>
+      <div class="field">
+        <label for="buffer">許容損失に対する使用上限（%）</label>
+        <input id="buffer" type="number" inputmode="decimal" min="1" max="100" step="1" value="90">
+        <div class="unit">90%なら、許容損失の1割を余裕として残します。</div>
+      </div>
+    </div>
+  </details>
+</section>
+
+<p class="note warning">重要：初期値は「1ロット＝100オンス」「USD/JPY＝162.50円」の仮定です。FintokeiのMT4で XAUUSDp の「仕様」を確認し、契約サイズ・最小ロット・ロット刻みを実際の口座に合わせてください。</p>
+<p class="note">計算式：許容損失額 × 使用上限 ÷（損切り幅 × 契約サイズ × USD/JPY）。手数料・スプレッド・スリッページ・価格変動による超過損失は含みません。為替レートは必要に応じて更新してください。</p>
+<footer>端末内で計算します。入力内容を外部へ送信しません。</footer>
+</main>
+<script>
+const ids=['sl','risk','fx','contract','step','buffer'];
+const el=Object.fromEntries(ids.map(id=>[id,document.getElementById(id)]));
+const yen=n=>'¥'+Math.round(n).toLocaleString('ja-JP');
+function calculate(){
+  const sl=Number(el.sl.value), risk=Number(el.risk.value), fx=Number(el.fx.value);
+  const contract=Number(el.contract.value), step=Number(el.step.value), buffer=Number(el.buffer.value);
+  const valid=[sl,risk,fx,contract,step,buffer].every(Number.isFinite)&&sl>0&&risk>0&&fx>0&&contract>0&&step>0&&buffer>0&&buffer<=100;
+  if(!valid){document.getElementById('lot').textContent='入力を確認';document.getElementById('loss').textContent='—';document.getElementById('usage').textContent='—';return;}
+  const raw=risk*(buffer/100)/(sl*contract*fx);
+  const lot=Math.floor((raw+1e-10)/step)*step;
+  const decimals=Math.max(0,((String(step).split('.')[1]||'').length));
+  const rounded=Number(lot.toFixed(Math.min(decimals+2,8)));
+  const loss=rounded*sl*contract*fx;
+  document.getElementById('lot').textContent=rounded.toFixed(decimals)+' lot';
+  document.getElementById('loss').textContent=yen(loss);
+  document.getElementById('usage').textContent=(loss/risk*100).toFixed(1)+'%';
+  document.getElementById('copy').dataset.lot=rounded.toFixed(decimals);
+}
+ids.forEach(id=>el[id].addEventListener('input',calculate));
+document.querySelectorAll('[data-risk]').forEach(b=>b.addEventListener('click',()=>{el.risk.value=b.dataset.risk;calculate();}));
+document.getElementById('reset').addEventListener('click',()=>{
+  el.sl.value=10;el.risk.value=100000;el.fx.value=162.50;el.contract.value=100;el.step.value=.01;el.buffer.value=90;calculate();
+});
+document.getElementById('copy').addEventListener('click',async()=>{
+  const value=document.getElementById('copy').dataset.lot;
+  if(!value)return;
+  const btn=document.getElementById('copy');
+  try{await navigator.clipboard.writeText(value);btn.textContent='コピーしました';}
+  catch(e){btn.textContent='コピーできません';}
+  setTimeout(()=>btn.textContent='ロット数をコピー',1500);
+});
+calculate();
+</script>
+</body>
+</html>
